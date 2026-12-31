@@ -26,12 +26,13 @@ function constant(name) {
   return `const ${name} = ${m[1]};`;
 }
 
-const { playoffLines, clinchState, PLAYOFF_ROUNDS, PLAYOFF_SPOTS, DEFAULT_PLAYOFF_POINTS } =
+const { playoffLines, clinchState, buildBracket, playoffRange, PLAYOFF_ROUNDS, PLAYOFF_SPOTS, DEFAULT_PLAYOFF_POINTS } =
   (0, eval)(`(() => {
     ${constant("PLAYOFF_SPOTS")} ${constant("DEFAULT_PLAYOFF_POINTS")}
     ${html.match(/^const PLAYOFF_ROUNDS = \[[\s\S]*?\n\];/m)[0]}
-    ${slice("clinchState")} ${slice("playoffLines")}
-    return { playoffLines, clinchState, PLAYOFF_ROUNDS, PLAYOFF_SPOTS, DEFAULT_PLAYOFF_POINTS };
+    ${slice("clinchState")} ${slice("playoffLines")} ${slice("ownershipMap")}
+    ${slice("playoffWinner")} ${slice("divisionalPairs")} ${slice("buildBracket")} ${slice("playoffRange")}
+    return { playoffLines, clinchState, buildBracket, playoffRange, PLAYOFF_ROUNDS, PLAYOFF_SPOTS, DEFAULT_PLAYOFF_POINTS };
   })()`);
 
 const PTS = DEFAULT_PLAYOFF_POINTS;
@@ -46,8 +47,9 @@ assert.deepEqual([PTS.wildcard, PTS.divisional, PTS.conference, PTS.superbowl, P
 
 // ---- clinchState ----
 assert.equal(clinchState("z"), "division", "z marks a division locked up");
-assert.equal(clinchState("y"), "division");
-assert.equal(clinchState("x"), "berth", "x is a berth without the division");
+assert.equal(clinchState("*"), "bye", "* is the bye, on top of the division");
+assert.equal(clinchState("y"), "berth", "y is a wild card, not a division");
+assert.equal(clinchState("x"), "berth", "x is a berth of either kind");
 assert.equal(clinchState("e"), "out", "e is eliminated");
 assert.equal(clinchState(null), "live", "no letter means still in the hunt");
 assert.equal(clinchState(""), "live");
@@ -138,5 +140,58 @@ assert.equal(score(deepRun, picture({ [BUF]: 2 }), withLocked).total, 0,
 const doubled = Object.fromEntries(Object.entries(PTS).map(([k, v]) => [k, v * 2]));
 assert.equal(playoffLines(deepRun, picture({ [BUF]: 2 }), roster([BUF], []), ["P"], doubled).P.total, 20,
   "scoring reads the configured values");
+
+// ---- the bracket, against the real 2025 postseason ----
+const seeded = (name, list) => ({ name, teams: list.map((team, i) => ({ team, seed: i + 1 })) });
+const DENV = "Denver Broncos", NE = "New England Patriots", JAX = "Jacksonville Jaguars",
+      PIT = "Pittsburgh Steelers", HOU = "Houston Texans", LAC = "Los Angeles Chargers",
+      SEA = "Seattle Seahawks", PHI = "Philadelphia Eagles", CAR = "Carolina Panthers",
+      LAR = "Los Angeles Rams", GB = "Green Bay Packers";
+const field = [seeded("AFC", [DENV, NE, JAX, PIT, HOU, BUF, LAC]),
+               seeded("NFC", [SEA, CHI, PHI, CAR, LAR, SF, GB])];
+const real = [
+  round("wildcard", [game(LAR, CAR, 34, 31), game(GB, CHI, 27, 31), game(BUF, JAX, 27, 24),
+                     game(SF, PHI, 23, 19), game(LAC, NE, 3, 16), game(HOU, PIT, 30, 6)]),
+  round("divisional", [game(BUF, DENV, 30, 33), game(SF, SEA, 6, 41), game(HOU, NE, 16, 28), game(LAR, CHI, 20, 17)]),
+  round("conference", [game(NE, DENV, 10, 7), game(LAR, SEA, 27, 31)]),
+  round("superbowl", [game(SEA, NE, 29, 13)]),
+];
+const names = m => m.sides.map(t => t.team || t.tbd);
+const played = buildBracket(field, real);
+// Denver drew the 6 seed, not a fixed slot: that is the reseeding at work.
+assert.deepEqual(played.confs[0].divisional.map(names), [[DENV, BUF], [NE, HOU]]);
+assert.deepEqual(played.confs[1].divisional.map(names), [[SEA, SF], [CHI, LAR]]);
+assert.deepEqual(names(played.superbowl), [NE, SEA]);
+assert.equal(played.superbowl.winner.team, SEA);
+
+// Before a ball is thrown: real wild card matchups, described slots after that.
+const open = PLAYOFF_ROUNDS.map(r => ({ ...r, games: [] }));
+const early = buildBracket(field, open);
+assert.deepEqual(early.confs[0].wildcard.map(names), [[NE, LAC], [JAX, BUF], [PIT, HOU]]);
+assert.deepEqual(names(early.confs[0].divisional[0]), [DENV, "Lowest seed left"]);
+assert.deepEqual(names(early.superbowl), ["AFC champion", "NFC champion"]);
+assert.equal(buildBracket([field[0]], open), null, "half a field draws nothing");
+
+// ---- points in play ----
+const span = (t, tr, rds = open) => { const r = playoffRange(field, rds, roster(t, tr), ["P"], PTS).P; return [r.min, r.max]; };
+assert.deepEqual(span([NE], []), [0, 10], "a treasure can win all four rounds or none");
+assert.deepEqual(span([DENV], []), [1, 10], "the bye is a point already in hand");
+assert.deepEqual(span([], [LAC]), [0, 4], "a trash pick pays once, or never if it wins it all");
+assert.deepEqual(span([NYJ], [NYJ]), [0, 0], "a team outside the field has nothing in play");
+// Two treasures in one conference meet before the Super Bowl, so 10 + 10 is not
+// on offer. Seeds 1 and 2 can meet as late as the conference game (10 + 1 + 2);
+// seeds 2 and 3 winning through always draw each other a round earlier (10 + 1).
+assert.deepEqual(span([DENV, NE], []), [1, 13]);
+assert.deepEqual(span([NE, JAX], []), [0, 11]);
+// First-round opponents, one of each: a win pays both, a loss pays neither.
+assert.deepEqual(span([NE], [LAC]), [0, 11]);
+// Two trash picks playing each other: the loser pays, so 1 is guaranteed.
+assert.deepEqual(span([], [NE, LAC]), [1, 5]);
+// As rounds are played the range closes, and ends exactly on the scored total.
+assert.deepEqual(span([NE], [], [real[0], ...open.slice(1)]), [1, 10]);
+for (const [t, tr] of [[[NE, SEA], [CHI, BUF]], [[DENV], [NE]], [[LAR], [PIT, SEA]]]) {
+  const total = playoffLines(real, field, roster(t, tr), ["P"], PTS).P.total;
+  assert.deepEqual(span(t, tr, real), [total, total], "a finished bracket agrees with the scoreboard");
+}
 
 console.log("PASS — playoff scoring (rounds, trash eliminations, the 1-seed bye, clinch letters)");

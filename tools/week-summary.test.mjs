@@ -26,14 +26,14 @@ function constant(name) {
   return `const ${name} = ${m[1]};`;
 }
 
-const { pickResult, weekLines, teamStrength, weekUpsets, keyGames, ownershipMap, UPSET_GAP,
+const { pickResult, seasonTrend, spreadLabels, weekLines, teamStrength, weekUpsets, keyGames, ownershipMap, UPSET_GAP,
         swingLabel, h2hLabel } =
   (0, eval)(`(() => {
     ${constant("PRIOR_GAMES")} ${constant("UPSET_GAP")} ${constant("battleName")}
-    ${slice("pickResult")} ${slice("weekLines")} ${slice("teamStrength")}
+    ${slice("pickResult")} ${slice("getReplayRoster")} ${slice("seasonTrend")} ${slice("spreadLabels")} ${slice("weekLines")} ${slice("teamStrength")}
     ${slice("gameStakes")} ${slice("weekUpsets")} ${slice("gameAngles")} ${slice("keyGames")}
     ${slice("swingLabel")} ${slice("h2hLabel")} ${slice("ownershipMap")}
-    return { pickResult, weekLines, teamStrength, weekUpsets, keyGames, ownershipMap, UPSET_GAP,
+    return { pickResult, seasonTrend, spreadLabels, weekLines, teamStrength, weekUpsets, keyGames, ownershipMap, UPSET_GAP,
              swingLabel, h2hLabel };
   })()`);
 
@@ -375,5 +375,29 @@ assert.equal(h2hLabel(g1, tPair, tRivals), "💎 treasure battle: Ann beat Bob",
 const finishedWeek = keyGames(week, own);
 assert.ok(finishedWeek.length > 0, "a completed week still lists its big games");
 assert.ok(finishedWeek.every(k => k.game.completed));
+
+// ---- seasonTrend ----
+// Ann swapped KC (treasure) and CLE (trash) after week 12. Every week before
+// that must score them the way she held them then, weeks 1-6 included.
+const swapped = {
+  Ann: { treasures: { active: [[CLE, "wk12"]], locked: [[KC, 0, 0, "Weeks 7-12"]] },
+         trash:     { active: [[KC, "wk12"]],  locked: [[CLE, 0, 0, "Weeks 7-12"]] } },
+};
+const trend = seasonTrend([
+  { week: 1,  games: [game(KC, DEN, 20, 10), game(CLE, NYG, 20, 10)] },  // KC win pays, CLE win does not
+  { week: 12, games: [game(KC, DEN, 10, 20), game(CLE, NYG, 10, 20)] },  // KC loss does not, CLE loss pays
+  { week: 13, games: [game(KC, DEN, 10, 20), game(CLE, NYG, 20, 10)] },  // swapped: both pay
+  { week: 14, games: [game(KC, DEN, 10, 20), game(CLE, NYG, 0, 0, false)] },
+  { week: 15, games: [game(KC, DEN, 0, 0, false)] },
+], swapped, ["Ann"]);
+assert.deepEqual(trend.map(t => [t.week, t.points.Ann, t.totals.Ann, t.partial]),
+  [[1, 1, 1, false], [12, 1, 2, false], [13, 2, 4, false], [14, 1, 5, true]],
+  "each week scores the roster of that week; an unplayed week is left off");
+
+// ---- spreadLabels ----
+assert.deepEqual(spreadLabels([10, 60, 100], 16, 0, 200), [10, 60, 100], "room to spare: untouched");
+const tight = spreadLabels([100, 100, 98, 101], 16, 0, 110);
+assert.ok(Math.max(...tight) <= 110 && [...tight].sort((a, b) => a - b).every((v, i, l) => !i || v - l[i - 1] >= 16),
+  "crowded labels are separated and stay in bounds");
 
 console.log("PASS — weekly summary logic (pickResult, weekLines, teamStrength, weekUpsets, keyGames)");

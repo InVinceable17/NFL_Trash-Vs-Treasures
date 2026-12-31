@@ -210,6 +210,7 @@
   /* Playoffs */
   .po-note { font-size: 12.5px; color: var(--muted); margin-bottom: 14px; line-height: 1.6; }
   .po-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+  .po-grid.po-people { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
   .po-conf { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
   .po-conf-head { background: var(--panel-2); padding: 9px 12px; font-size: 12px; font-weight: 800;
                   letter-spacing: .04em; text-transform: uppercase; }
@@ -226,19 +227,16 @@
   .po-rec { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .po-clinch { font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 4px; text-transform: uppercase;
                letter-spacing: .04em; white-space: nowrap; }
+  .po-clinch.bye      { background: rgba(245,197,66,.18); color: var(--treasure); }
   .po-clinch.division { background: rgba(53,190,120,.18); color: #6ee7a8; }
   .po-clinch.berth    { background: rgba(124,92,255,.2);  color: #b9a6ff; }
   .po-clinch.out      { background: rgba(255,126,182,.14); color: var(--pink); }
   .po-sec { margin-top: 18px; }
   .po-sec-h { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em;
               margin-bottom: 9px; }
-  .po-rounds { display: grid; gap: 12px; }
-  .po-round-head { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em;
-                   color: var(--muted); margin-bottom: 7px; }
   .po-pts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .po-earn { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap;
              background: rgba(53,190,120,.16); color: #6ee7a8; }
-  .po-empty { font-size: 12.5px; color: var(--muted); padding: 10px 0; }
   .po-gain { color: #6ee7a8; font-weight: 700; }
   .po-cfg { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 4px; }
   .po-cfg label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--muted); }
@@ -246,6 +244,52 @@
                   border-radius: 8px; padding: 7px 9px; font-size: 14px; font-weight: 700;
                   font-variant-numeric: tabular-nums; width: 100%; }
   .po-cfg input:focus { outline: none; border-color: var(--accent); }
+
+  /* Bracket: four rounds across, one conference per row, the Super Bowl
+     centred between them. Scrolls sideways on a phone rather than shrinking. */
+  .br-scroll { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .br { display: grid; grid-template-columns: repeat(4, minmax(208px, 1fr)); gap: 12px 14px; min-width: 874px; }
+  .br-head { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em;
+             display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+  .br-head span { color: var(--muted); }
+  .br-col { display: flex; flex-direction: column; justify-content: space-around; gap: 8px; min-width: 0; }
+  .br-conf { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .05em; }
+  .br-match { background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  .br-side { display: flex; align-items: center; gap: 6px; min-height: 33px; padding: 4px 8px; font-size: 12.5px; }
+  .br-side + .br-side { border-top: 1px solid var(--line); }
+  .br-side .pick { margin-left: auto; }
+  .br-side.won { box-shadow: inset 3px 0 0 #2f9e63; }
+  .br-side.lost .br-abbr, .br-side.lost .br-seed { color: var(--muted); font-weight: 600; }
+  .br-side.br-tbd { color: var(--muted); font-size: 11.5px; }
+  .br-seed { width: 12px; text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); }
+  .br-abbr { font-weight: 800; }
+  .po-avail { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 12px 0; }
+  .po-max { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .po-avail-sub { padding: 1px 12px 0; font-size: 11.5px; color: var(--muted); }
+  .po-avail-picks { display: flex; flex-wrap: wrap; gap: 5px; padding: 9px 12px 12px; }
+  .po-how td.tm { max-width: none; white-space: normal; }
+
+  /* Week-by-week chart */
+  .tr { margin-top: 16px; }
+  .tr-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .panel .tr-head h2 { margin: 0; }
+  .tr-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; margin-bottom: 4px; }
+  .tr-key { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; flex: none; }
+  .tr-plot { position: relative; }
+  .tr-plot svg { display: block; touch-action: pan-y; }
+  .tr-plot svg:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; border-radius: 6px; }
+  .tr-plot text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .tr-plot text.tr-end { fill: var(--text); font-size: 12px; }
+  .tr-num { font-weight: 800; }
+  .tr-tip { position: absolute; top: 8px; width: 160px; pointer-events: none; background: var(--panel-2);
+            border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font-size: 12px; }
+  .tr-tip-h { color: var(--muted); font-size: 11px; margin-bottom: 4px; }
+  .tr-tip-row { display: flex; align-items: center; gap: 5px; line-height: 1.6; }
+  .tr-tip-row .tr-key { margin-right: 2px; }
+  .tr-tip-row span:nth-child(3) { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tr-plus { margin-left: auto; color: var(--muted); white-space: nowrap; }
+  .tr-table { margin-top: 10px; font-size: 12px; }
+  .tr-table summary { cursor: pointer; color: var(--muted); }
 
   /* Weekly recap / preview */
   .ws { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
@@ -889,6 +933,36 @@ function weekLines(games, roster, players) {
   return lines;
 }
 
+// Every player's points week by week, counted from the games themselves and the
+// roster as it stood that week. Stored records cannot answer this: they only
+// hold totals. A week appears once it has a result to show.
+function seasonTrend(weeks, roster, players) {
+  const totals = {};
+  players.forEach(p => totals[p] = 0);
+  const out = [];
+  for (const { week, games } of weeks) {
+    if (!games.some(g => g.completed)) continue;
+    const lines = weekLines(games, getReplayRoster(roster, week, players), players);
+    const points = {};
+    for (const p of players) { points[p] = lines[p].earned; totals[p] += lines[p].earned; }
+    out.push({ week, partial: games.some(g => !g.completed), points, totals: { ...totals } });
+  }
+  return out;
+}
+
+// Push labels apart until none overlap, keeping their order and staying in
+// bounds. Takes and returns y positions in the caller's order.
+function spreadLabels(ys, gap, lo, hi) {
+  const order = ys.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y || a.i - b.i);
+  order.forEach((o, k) => { o.y = Math.max(o.y, k ? order[k - 1].y + gap : lo); });
+  for (let k = order.length - 1; k >= 0; k--) {
+    order[k].y = Math.min(order[k].y, k === order.length - 1 ? hi : order[k + 1].y - gap);
+  }
+  const out = [];
+  order.forEach(o => { out[o.i] = o.y; });
+  return out;
+}
+
 // Blend this season's win rate with last season's so week 1 isn't a coin flip
 // and a December call isn't anchored to last year. PRIOR_GAMES is how many
 // games of evidence the previous season is worth.
@@ -1119,12 +1193,14 @@ const PLAYOFF_SPOTS = 7;
 // A deeper run is worth more, both ways. Admin-editable per league.
 const DEFAULT_PLAYOFF_POINTS = { bye: 1, wildcard: 1, divisional: 2, conference: 3, superbowl: 4 };
 
-// ESPN's clinch letters, off the standings entry: z and y mean a division is
-// locked up, x a berth, e eliminated. Anything else is still live.
+// ESPN's clinch letters, off the standings entry: * is the bye (and so the
+// division), z a division, y a wild card, x a berth of either kind, e
+// eliminated. Anything else is still live.
 function clinchState(letter) {
   if (!letter) return "live";
-  if (/[zy*]/i.test(letter)) return "division";
-  if (/x/i.test(letter))     return "berth";
+  if (/[*]/.test(letter))    return "bye";
+  if (/z/i.test(letter))     return "division";
+  if (/[xy]/i.test(letter))  return "berth";
   if (/e/i.test(letter))     return "out";
   return "live";
 }
@@ -1205,6 +1281,95 @@ function playoffLines(rounds, picture, roster, players, points) {
     lines[player] = { rows, total: rows.reduce((a, r) => a + r.pts, 0) };
   }
   return lines;
+}
+
+// Who won the game between two teams in a round, or null if it is still to play.
+function playoffWinner(rounds, key, a, b) {
+  const round = (rounds || []).find(r => r.key === key);
+  const g = round && round.games.find(x => (x.away === a && x.home === b) || (x.away === b && x.home === a));
+  if (!g || !g.completed || g.awayScore === g.homeScore) return null;
+  return g.awayScore > g.homeScore ? g.away : g.home;
+}
+
+// The NFL reseeds: the 1 seed always hosts the lowest seed left, so there is no
+// fixed path through the divisional round and no slot can be drawn in advance.
+function divisionalPairs(top, survivors) {
+  const rest = [...survivors].sort((a, b) => a.seed - b.seed);
+  return [[top, rest[2]], [rest[0], rest[1]]];
+}
+
+// The bracket to draw: real teams wherever the matchup is known, and a plain
+// description of who fills the slot where it is not. Before the season ends the
+// seeds are projections, so the wild card round is simply "if it ended today".
+function buildBracket(picture, rounds) {
+  const slot = (key, a, b) => {
+    const winner = a.team && b.team ? playoffWinner(rounds, key, a.team, b.team) : null;
+    return { key, sides: [a, b], winner: winner ? (winner === a.team ? a : b) : null };
+  };
+  const confs = (picture || []).map(conf => {
+    const seeds = conf.teams.filter(t => t.seed <= PLAYOFF_SPOTS);
+    if (seeds.length < PLAYOFF_SPOTS) return null;
+    const wildcard = [[1, 6], [2, 5], [3, 4]].map(([i, j]) => slot("wildcard", seeds[i], seeds[j]));
+    const through = wildcard.map(m => m.winner).filter(Boolean);
+    const tbd = text => ({ tbd: text });
+    const pairs = through.length === 3
+      ? divisionalPairs(seeds[0], through)
+      : [[seeds[0], tbd("Lowest seed left")], [tbd("Wild card winner"), tbd("Wild card winner")]];
+    const divisional = pairs.map(([a, b]) => slot("divisional", a, b));
+    const last = divisional.map(m => m.winner).filter(Boolean).sort((a, b) => a.seed - b.seed);
+    const conference = slot("conference", last[0] || tbd("Divisional winner"), last[1] || tbd("Divisional winner"));
+    return { name: conf.name, bye: seeds[0], wildcard, divisional, conference };
+  });
+  if (confs.length !== 2 || confs.some(c => !c)) return null;
+  const [a, b] = confs.map(c => c.conference.winner || { tbd: c.name + " champion" });
+  return { confs, superbowl: slot("superbowl", a, b) };
+}
+
+// The fewest and most playoff points each player can end up with, counting what
+// is already banked. Adding up every pick's best case would overstate it — two
+// treasures in one conference cannot both win it — so this plays out every
+// bracket still possible (reseeding included) and keeps the extremes. A round
+// that has been played has one outcome, so the range closes as games finish.
+function playoffRange(picture, rounds, roster, players, points) {
+  const confs = (picture || []).map(c => c.teams.filter(t => t.seed <= PLAYOFF_SPOTS));
+  if (confs.length !== 2 || confs.some(c => c.length < PLAYOFF_SPOTS)) return null;
+  const own = ownershipMap(roster, players);
+  const pay = (acc, team, kind, key) => {
+    const out = { ...acc };
+    for (const o of (own[team] || [])) {
+      if (o.kind === kind) out[o.player] = (out[o.player] || 0) + (points[key] || 0);
+    }
+    return out;
+  };
+  const play = (acc, pairs, key, winners, next) => {
+    if (!pairs.length) return next(acc, winners);
+    const [[a, b], ...rest] = pairs;
+    const known = playoffWinner(rounds, key, a.team, b.team);
+    for (const win of known ? [known === a.team ? a : b] : [a, b]) {
+      const lose = win === a ? b : a;
+      play(pay(pay(acc, win.team, "treasure", key), lose.team, "trash", key), rest, key, [...winners, win], next);
+    }
+  };
+  const [east, west] = confs.map(s => {
+    const out = [];
+    play(pay({}, s[0].team, "treasure", "bye"), [[s[1], s[6]], [s[2], s[5]], [s[3], s[4]]], "wildcard", [],
+      (acc, wc) => play(acc, divisionalPairs(s[0], wc), "divisional", [],
+        (acc2, div) => play(acc2, [div], "conference", [],
+          (acc3, [champ]) => out.push({ acc: acc3, champ }))));
+    return out;
+  });
+  const range = {};
+  players.forEach(p => range[p] = { min: Infinity, max: 0 });
+  for (const a of east) for (const b of west) {
+    play({}, [[a.champ, b.champ]], "superbowl", [], sb => {
+      for (const p of players) {
+        const n = (a.acc[p] || 0) + (b.acc[p] || 0) + (sb[p] || 0);
+        if (n < range[p].min) range[p].min = n;
+        if (n > range[p].max) range[p].max = n;
+      }
+    });
+  }
+  return range;
 }
 
 // Last season's finished standings, the baseline a young season's form guide
@@ -2018,7 +2183,7 @@ function App({ initState, leagueInfo, remoteUpdate }) {
       </div>
 
       {activeTab === "dashboard"
-        ? <Dashboard st={activeSt} ranking={ranking} players={players} />
+        ? <Dashboard st={activeSt} ranking={ranking} players={players} chart={!replayMode} />
         : activeTab === "schedule"
         ? <Schedule st={activeSt} players={players} />
         : activeTab === "playoffs"
@@ -2874,13 +3039,268 @@ function WeekSummary({ week, games, roster, players, records, prev, inset, label
   );
 }
 
-// `recap` is off for the Swap tab's after-this-swap preview, where a week panel
-// would only distract from the totals it's showing.
+// ========== Season chart ==========
+// One colour per player, by their place in the league rather than the
+// standings, so nobody's line changes colour when they move up. Checked for
+// colour-blind separation against the panel background, in this order.
+const LINE_COLORS = ["#338ced", "#e76624", "#00a888", "#d28e05"];
+
+function useSeasonWeeks(season) {
+  const [state, setState] = useState({ weeks: null, err: null });
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    setState({ weeks: null, err: null });
+    (async () => {
+      try {
+        const cal = await fetchSeasonCalendar(season);
+        const now = weekForDate(cal);
+        // All or nothing: a running total with a week missing would be wrong
+        // from that point on, not just incomplete.
+        const weeks = await Promise.all(cal.filter(w => w.week <= now)
+          .map(async w => ({ week: w.week, games: await fetchWeekGames(season, w.week) })));
+        if (!cancelled) setState({ weeks, err: null });
+      } catch (e) {
+        if (!cancelled) setState({ weeks: null, err: e.message || String(e) });
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [season, tick]);
+  return { ...state, retry: () => setTick(t => t + 1) };
+}
+
+function TrendPlot({ trend, players, mode }) {
+  const box = useRef(null);
+  const [width, setWidth] = useState(640);
+  const [at, setAt] = useState(null);      // index of the week being read
+  useEffect(() => {
+    if (!box.current) return;
+    const measure = () => setWidth(box.current ? box.current.clientWidth || 640 : 640);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(box.current);
+    return () => ro.disconnect();
+  }, []);
+
+  const last = trend.length - 1;
+  const value = (i, p) => (mode === "total" ? trend[i].totals[p] : trend[i].points[p]);
+  const short = p => (p.length > 9 ? p.slice(0, 8) + "…" : p);
+  const H = 270, top = 14, bottom = 26, left = 28;
+  const right = Math.max(...players.map(p => short(p).length)) * 7 + 46;
+  const iw = Math.max(60, width - left - right), ih = H - top - bottom;
+
+  const peak = Math.max(1, ...trend.flatMap((_, i) => players.map(p => value(i, p))));
+  const step = [1, 2, 5, 10, 20, 25, 50].find(n => peak / n <= 5) || 50;
+  const ceil = Math.ceil(peak / step) * step;
+  const x = i => left + (last ? (i / last) * iw : iw / 2);
+  const y = v => top + ih - (v / ceil) * ih;
+  const every = Math.max(1, Math.ceil(22 / (iw / Math.max(1, last))));
+
+  const ends   = players.map(p => y(value(last, p)));
+  const labels = spreadLabels(ends, 16, top + 4, top + ih);
+
+  const pick = e => {
+    const px = e.clientX - box.current.getBoundingClientRect().left;
+    setAt(Math.max(0, Math.min(last, Math.round(((px - left) / iw) * last) || 0)));
+  };
+  const onKey = e => {
+    const to = { ArrowLeft: (at ?? last + 1) - 1, ArrowRight: (at ?? -1) + 1, Home: 0, End: last }[e.key];
+    if (to !== undefined) { e.preventDefault(); setAt(Math.max(0, Math.min(last, to))); }
+    if (e.key === "Escape") setAt(null);
+  };
+  const tipLeft = at === null ? 0 : x(at) > width / 2 ? x(at) - 172 : x(at) + 12;
+
+  return (
+    <div className="tr-plot" ref={box}>
+      <svg width={width} height={H} role="img" tabIndex={0}
+           aria-label={(mode === "total" ? "Season total" : "Points each week")
+             + ` through week ${trend[last].week}. Use the arrow keys to read each week.`}
+           onPointerMove={pick} onPointerDown={pick}
+           onPointerLeave={e => { if (e.pointerType === "mouse") setAt(null); }}
+           onKeyDown={onKey} onBlur={() => setAt(null)}>
+        {Array.from({ length: ceil / step + 1 }, (_, k) => k * step).map(v => (
+          <g key={v}>
+            <line x1={left} x2={left + iw} y1={y(v)} y2={y(v)} stroke="var(--line)" />
+            <text x={left - 7} y={y(v) + 4} textAnchor="end">{v}</text>
+          </g>
+        ))}
+        {trend.map((t, i) => (last - i) % every === 0 && (
+          <text key={t.week} x={x(i)} y={H - 7} textAnchor="middle">{t.week}</text>
+        ))}
+        {at !== null && <line x1={x(at)} x2={x(at)} y1={top} y2={top + ih} stroke="var(--muted)" />}
+        {players.map((p, k) => (
+          <polyline key={p} points={trend.map((_, i) => `${x(i)},${y(value(i, p))}`).join(" ")}
+                    fill="none" stroke={LINE_COLORS[k % LINE_COLORS.length]} strokeWidth="2"
+                    strokeLinejoin="round" strokeLinecap="round" />
+        ))}
+        {players.map((p, k) => (
+          <circle key={p} cx={x(at ?? last)} cy={y(value(at ?? last, p))} r="4"
+                  fill={LINE_COLORS[k % LINE_COLORS.length]} stroke="var(--panel)" strokeWidth="2" />
+        ))}
+        {players.map((p, k) => (
+          <g key={p}>
+            {Math.abs(labels[k] - ends[k]) > 2 && (
+              <line x1={x(last) + 6} y1={ends[k]} x2={x(last) + 15} y2={labels[k]} stroke="var(--muted)" opacity=".6" />
+            )}
+            <text className="tr-end" x={x(last) + 18} y={labels[k] + 4}>
+              {short(p)} <tspan className="tr-num">{value(last, p)}</tspan>
+            </text>
+          </g>
+        ))}
+      </svg>
+      {at !== null && (
+        <div className="tr-tip" style={{ left: Math.max(0, Math.min(width - 160, tipLeft)) }}>
+          <div className="tr-tip-h">Week {trend[at].week}{trend[at].partial ? " so far" : ""}</div>
+          {[...players].sort((a, b) => value(at, b) - value(at, a)).map(p => (
+            <div className="tr-tip-row" key={p}>
+              <span className="tr-key" style={{ background: LINE_COLORS[players.indexOf(p) % LINE_COLORS.length] }} />
+              <strong>{value(at, p)}</strong>
+              <span>{p}</span>
+              <span className="tr-plus">{mode === "total" ? `+${trend[at].points[p]}` : `${trend[at].totals[p]} total`}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SeasonChart({ st, players, totals }) {
+  const { weeks, err, retry } = useSeasonWeeks(st.season || ESPN_SEASON);
+  const [mode, setMode] = useState("total");
+  const trend = useMemo(() => (weeks ? seasonTrend(weeks, st.roster, players) : null), [weeks, st.roster, players]);
+  if (trend && !trend.length) return null;   // nothing has been played yet
+
+  const last = trend && trend[trend.length - 1];
+  const off  = last ? players.filter(p => totals[p] !== last.totals[p]) : [];
+  return (
+    <div className="panel tr">
+      <div className="tr-head">
+        <h2>Week by week</h2>
+        <div className="row" style={{ gap: 6 }}>
+          <button className={"chip" + (mode === "total" ? " on" : "")} aria-pressed={mode === "total"}
+                  onClick={() => setMode("total")}>Season total</button>
+          <button className={"chip" + (mode === "week" ? " on" : "")} aria-pressed={mode === "week"}
+                  onClick={() => setMode("week")}>Each week</button>
+        </div>
+      </div>
+      {err
+        ? <div className="ws-empty">Couldn't load every week ({err}). <a className="week-back" onClick={retry}>Retry</a></div>
+        : !trend
+        ? <div className="ws-empty">Loading every week's results…</div>
+        : <React.Fragment>
+            <div className="tr-legend">
+              {players.map((p, k) => (
+                <span key={p}><span className="tr-key" style={{ background: LINE_COLORS[k % LINE_COLORS.length] }} />{p}</span>
+              ))}
+            </div>
+            <TrendPlot trend={trend} players={players} mode={mode} />
+            <div className="ws-sub">
+              Counted game by game from final scores through week {last.week}{last.partial ? " so far" : ""}.
+              {off.length > 0 && ` The scoreboard above has ${off.map(p => `${p} at ${totals[p]}`).join(", ")}.`}
+            </div>
+            <details className="tr-table">
+              <summary>Show as a table</summary>
+              <div style={{ overflowX: "auto" }}>
+                <table className="tt">
+                  <thead><tr><th className="tm">Week</th>{players.map(p => <th key={p}>{p}</th>)}</tr></thead>
+                  <tbody>
+                    {trend.map(t => (
+                      <tr key={t.week}>
+                        <td className="tm">{t.week}{t.partial ? " (so far)" : ""}</td>
+                        {players.map(p => <td key={p}>{t.totals[p]} <span className="ws-of">+{t.points[p]}</span></td>)}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </React.Fragment>}
+    </div>
+  );
+}
+
 // ========== Playoffs ==========
 // A second, parallel season. The regular-season scoreboard is final once week
 // 18 is done — the sync only ever reads seasontype 2, so nothing here can move
 // it — and this tallies the postseason alongside it on the same idea: treasures
 // paid for winning, trash paid for losing, weighted by how deep the round is.
+function BracketMatch({ match, own, points }) {
+  const worth = points[match.key] || 0;
+  return (
+    <div className="br-match">
+      {match.sides.map((t, i) => {
+        if (t.tbd) return <div className="br-side br-tbd" key={i}>{t.tbd}</div>;
+        const won = match.winner ? match.winner === t : null;
+        const logo = teamLogo(t.team);
+        return (
+          <div className={"br-side" + (won === true ? " won" : won === false ? " lost" : "")} key={i}>
+            <span className="br-seed">{t.seed}</span>
+            {logo ? <img className="po-logo" src={logo} alt="" /> : <span />}
+            <span className="br-abbr" title={t.team}>{teamAbbr(t.team)}</span>
+            {(own[t.team] || []).map(o => {
+              const paid = won === null ? null : (o.kind === "treasure") === won;
+              return (
+                <span className={"pick " + o.kind + (paid ? " hit" : paid === false ? " miss" : "")} key={o.player}
+                      title={`${o.player} gets ${worth} if ${t.team} ${o.kind === "treasure" ? "win" : "lose"}`}>
+                  {o.kind === "treasure" ? "💎" : "🗑️"} {o.player}
+                  {paid === null ? ` ${o.kind === "treasure" ? "win" : "lose"} +${worth}` : paid ? ` +${worth}` : ""}
+                </span>
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// The whole bracket on one board: each conference reads left to right into the
+// Super Bowl. No connector lines, because reseeding means there are none.
+function Bracket({ bracket, own, points }) {
+  const pts = n => `${n} ${n === 1 ? "pt" : "pts"}`;
+  return (
+    <div className="br-scroll" tabIndex={0} role="group" aria-label="Playoff bracket">
+      <div className="br">
+        {PLAYOFF_ROUNDS.map((r, i) => (
+          <div className="br-head" key={r.key} style={{ gridColumn: i + 1 }}>{r.name}<span>{pts(points[r.key])}</span></div>
+        ))}
+        {bracket.confs.map((c, row) => (
+          <React.Fragment key={c.name}>
+            <div className="br-col" style={{ gridColumn: 1, gridRow: row + 2 }}>
+              <div className="br-conf">{c.name}</div>
+              <div className="br-match br-bye">
+                <div className="br-side">
+                  <span className="br-seed">1</span>
+                  {teamLogo(c.bye.team) ? <img className="po-logo" src={teamLogo(c.bye.team)} alt="" /> : <span />}
+                  <span className="br-abbr" title={c.bye.team}>{teamAbbr(c.bye.team)}</span>
+                  {(own[c.bye.team] || []).map(o => (
+                    <span className={"pick " + o.kind} key={o.player}>
+                      {o.kind === "treasure" ? `💎 ${o.player} bye +${points.bye}` : `🗑️ ${o.player}`}
+                    </span>
+                  ))}
+                </div>
+                <div className="br-side br-tbd">First-round bye</div>
+              </div>
+              {c.wildcard.map((m, i) => <BracketMatch key={i} match={m} own={own} points={points} />)}
+            </div>
+            <div className="br-col" style={{ gridColumn: 2, gridRow: row + 2 }}>
+              {c.divisional.map((m, i) => <BracketMatch key={i} match={m} own={own} points={points} />)}
+            </div>
+            <div className="br-col" style={{ gridColumn: 3, gridRow: row + 2 }}>
+              <BracketMatch match={c.conference} own={own} points={points} />
+            </div>
+          </React.Fragment>
+        ))}
+        <div className="br-col" style={{ gridColumn: 4, gridRow: "2 / 4" }}>
+          <BracketMatch match={bracket.superbowl} own={own} points={points} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Playoffs({ st, players, canEdit, setSt }) {
   const season = st.season || ESPN_SEASON;
   const [picture, setPicture] = useState(null);
@@ -2924,13 +3344,25 @@ function Playoffs({ st, players, canEdit, setSt }) {
 
   const order = [...players].sort((a, b) => combined(b) - combined(a) || a.localeCompare(b));
   const anyPoints = players.some(p => lines[p].total > 0);
-  const played = rounds.filter(r => r.games.length > 0);
+
+  const bracket = buildBracket(picture, rounds);
+  const range   = playoffRange(picture, rounds, st.roster, players, points);
+  // Until the league publishes real matchups, the field is only a projection.
+  const projected = !rounds.some(r => r.games.length > 0);
+  const field = picture.flatMap(c => c.teams.filter(t => t.seed <= PLAYOFF_SPOTS));
+  const inPlay = p => field.flatMap(t => (own[t.team] || []).filter(o => o.player === p).map(o => {
+    const solo = { [p]: { treasures: { active: o.kind === "treasure" ? [[t.team, null]] : [] },
+                          trash:     { active: o.kind === "trash"    ? [[t.team, null]] : [] } } };
+    return { ...t, kind: o.kind, ...(playoffRange(picture, rounds, solo, [p], points) || { min: 0, max: 0 })[p] };
+  })).sort((a, b) => b.max - a.max || a.seed - b.seed);
+  let run = 0;
+  const treasureRun = PLAYOFF_ROUNDS.map(r => (run += points[r.key]));
 
   return (
     <div>
       <div className="po-note">
-        The season keeps going. Everyone starts from their regular-season total — which is final, nothing
-        here rewrites it — and adds to it from the bracket.
+        The season keeps going. Everyone starts from their regular-season total, which nothing here
+        changes, and adds to it from the bracket.
         A 💎 treasure scores when its team <strong>wins</strong> a playoff round, a 🗑️ trash pick when its team
         <strong> loses</strong> one, and the further the round the more it pays:{" "}
         {PLAYOFF_ROUNDS.map((r, i) => (
@@ -2964,6 +3396,77 @@ function Playoffs({ st, players, canEdit, setSt }) {
         </div>
       </div>
 
+      {bracket && range && (
+        <React.Fragment>
+          <div className="po-sec">
+            <div className="po-sec-h">{projected ? "Projected bracket" : "Bracket"}</div>
+            {projected && (
+              <div className="po-note" style={{ marginBottom: 10 }}>
+                If the season ended today. Seeds can still change until week 18 is final.
+              </div>
+            )}
+            <Bracket bracket={bracket} own={own} points={points} />
+            <div className="ws-sub" style={{ marginTop: 8 }}>
+              The NFL reseeds after the wild card round: the 1 seed always plays the lowest seed left.
+            </div>
+          </div>
+
+          <div className="po-sec">
+            <div className="po-sec-h">Points in play</div>
+            <div className="po-grid po-people">
+              {order.map(p => {
+                const picks = inPlay(p), r = range[p];
+                return (
+                  <div className="po-conf" key={p}>
+                    <div className="po-avail">
+                      <span className="sb-name">{p}</span>
+                      <span className="po-max">{r.min === r.max ? r.max : `${r.min} to ${r.max}`}</span>
+                    </div>
+                    <div className="po-avail-sub">
+                      {projected ? "playoff points, on top of the regular season"
+                        : r.min === r.max ? `playoff points · finishes on ${regular[p] + r.max}`
+                        : `playoff points · finishes between ${regular[p] + r.min} and ${regular[p] + r.max}`}
+                    </div>
+                    <div className="po-avail-picks">
+                      {picks.length
+                        ? picks.map(t => (
+                            <span className={"pick " + t.kind} key={t.team}>
+                              {t.kind === "treasure" ? "💎" : "🗑️"} {teamAbbr(t.team)} {t.min === t.max ? t.max : `${t.min}–${t.max}`}
+                            </span>
+                          ))
+                        : <span className="pick-none">no teams in the field</span>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="ws-sub" style={{ marginTop: 8 }}>
+              Each player's range covers every way the bracket can still play out, so it can be lower than their
+              teams added together: two teams in one conference can't both reach the Super Bowl.
+            </div>
+          </div>
+
+          <div className="po-sec">
+            <div className="po-sec-h">How the points work</div>
+            <div className="panel" style={{ overflowX: "auto", padding: "10px 12px" }}>
+              <table className="tt po-how">
+                <thead><tr><th className="tm"></th>{PLAYOFF_ROUNDS.map(r => <th key={r.key}>{r.name}</th>)}</tr></thead>
+                <tbody>
+                  <tr><td className="tm">💎 Treasure wins it</td>{PLAYOFF_ROUNDS.map(r => <td key={r.key}>+{points[r.key]}</td>)}</tr>
+                  <tr><td className="tm">💎 Added up</td>{treasureRun.map((n, i) => <td key={i}>{n}</td>)}</tr>
+                  <tr><td className="tm">🗑️ Trash loses it</td>{PLAYOFF_ROUNDS.map(r => <td key={r.key}>+{points[r.key]}</td>)}</tr>
+                </tbody>
+              </table>
+            </div>
+            <div className="ws-sub" style={{ marginTop: 8 }}>
+              A treasure is paid for every round it wins, and a 1 seed gets {points.bye} for its bye in place of the
+              wild card round. A trash pick is paid once, when it's knocked out, so only winning the Super Bowl
+              leaves it with nothing.
+            </div>
+          </div>
+        </React.Fragment>
+      )}
+
       <div className="po-sec">
         <div className="po-sec-h">The field, as it stands</div>
         <div className="po-grid">
@@ -2990,7 +3493,7 @@ function Playoffs({ st, players, canEdit, setSt }) {
                     </span>
                     {t.clinch !== "live" && (
                       <span className={"po-clinch " + t.clinch}>
-                        {t.clinch === "division" ? "div" : t.clinch === "berth" ? "in" : "out"}
+                        {t.clinch === "bye" ? "bye" : t.clinch === "division" ? "div" : t.clinch === "berth" ? "in" : "out"}
                       </span>
                     )}
                   </div>
@@ -3019,24 +3522,6 @@ function Playoffs({ st, players, canEdit, setSt }) {
         </div>
       )}
 
-      <div className="po-sec">
-        <div className="po-sec-h">Bracket</div>
-        {played.length === 0
-          ? <div className="po-empty">No playoff games yet — the bracket fills in once the regular season is done.</div>
-          : <div className="po-rounds">
-              {played.map(r => (
-                <div key={r.key}>
-                  <div className="po-round-head">{r.name} · {points[r.key]} {points[r.key] === 1 ? "pt" : "pts"}</div>
-                  <div className="gc-list" style={{ padding: 0 }}>
-                    {r.games.map(g => (
-                      <GameCard key={g.id} game={g} own={own} filter="all" records={null} />
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>}
-      </div>
-
       {canEdit && (
         <div className="panel po-sec">
           <h2>Round scoring — admin only</h2>
@@ -3058,7 +3543,10 @@ function Playoffs({ st, players, canEdit, setSt }) {
   );
 }
 
-function Dashboard({ st, ranking, players, recap: showRecap = true }) {
+// `recap` is off for the Swap tab's after-this-swap preview, where a week panel
+// would only distract from the totals it's showing. `chart` is also off there,
+// and in replay, whose rewound roster no longer says what was swapped when.
+function Dashboard({ st, ranking, players, recap: showRecap = true, chart = true }) {
   const draftLive = st.draft && (st.draft.phase === "draft" || st.draft.phase === "review");
   const season = st.season || ESPN_SEASON;
   const { records, prev } = useTeamRatings(season);
@@ -3101,6 +3589,7 @@ function Dashboard({ st, ranking, players, recap: showRecap = true }) {
         <div className="legend-item"><span className="swatch teal"></span> Team swapped in after Weeks 7-12</div>
         <div className="sub" style={{ marginTop: 8 }}>Greyed "locked" rows are the original picks' banked performance — they still count toward the total.</div>
       </div>
+      {chart && <SeasonChart st={st} players={players} totals={ranking.totals} />}
     </div>
   );
 }
@@ -3600,7 +4089,7 @@ function Swap({ st, setSt, players, replayRecords }) {
             <span className="sub">How the board looks after applying — totals hold; teams move sections and lock their current points.</span>
           </div>
           <Dashboard st={{ ...previewState, draft: null }} ranking={rankingFor(previewState)}
-                     players={players} recap={false} />
+                     players={players} recap={false} chart={false} />
         </div>
       )}
     </div>
