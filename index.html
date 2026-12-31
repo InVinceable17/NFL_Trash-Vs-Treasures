@@ -239,6 +239,7 @@
   .po-earn { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap;
              background: rgba(53,190,120,.16); color: #6ee7a8; }
   .po-empty { font-size: 12.5px; color: var(--muted); padding: 10px 0; }
+  .po-gain { color: #6ee7a8; font-weight: 700; }
   .po-cfg { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 4px; }
   .po-cfg label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--muted); }
   .po-cfg input { background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
@@ -2914,14 +2915,22 @@ function Playoffs({ st, players, canEdit, setSt }) {
   if (err) return <div className="espn-status err" style={{ padding: 20 }}>Couldn't load the {season} playoff picture: {err}</div>;
   if (!picture || !rounds) return <div className="sub" style={{ padding: 20 }}>Loading the {season} playoff picture…</div>;
 
-  const order = [...players].sort((a, b) => lines[b].total - lines[a].total || a.localeCompare(b));
+  // The playoff board carries the regular season forward rather than starting
+  // from nothing: where a player finished the regular season is where they
+  // begin the postseason, and round points build on it.
+  const regular  = {};
+  players.forEach(p => regular[p] = totalScore(p, st));
+  const combined = p => regular[p] + lines[p].total;
+
+  const order = [...players].sort((a, b) => combined(b) - combined(a) || a.localeCompare(b));
   const anyPoints = players.some(p => lines[p].total > 0);
   const played = rounds.filter(r => r.games.length > 0);
 
   return (
     <div>
       <div className="po-note">
-        A second season on top of the first. Your regular-season total is final — nothing here changes it.
+        The season keeps going. Everyone starts from their regular-season total — which is final, nothing
+        here rewrites it — and adds to it from the bracket.
         A 💎 treasure scores when its team <strong>wins</strong> a playoff round, a 🗑️ trash pick when its team
         <strong> loses</strong> one, and the further the round the more it pays:{" "}
         {PLAYOFF_ROUNDS.map((r, i) => (
@@ -2931,22 +2940,25 @@ function Playoffs({ st, players, canEdit, setSt }) {
 
       <div className="sb">
         <div className="sb-head">
-          <h2>Playoff points</h2>
-          <span className="ws-sub">{anyPoints ? "running total" : "nothing banked yet — the bracket is still filling in"}</span>
+          <h2>Running total</h2>
+          <span className="ws-sub">
+            {anyPoints ? "regular season carried forward, plus the playoffs"
+                       : "regular-season totals — the bracket has not paid out yet"}
+          </span>
         </div>
         <div className="sb-grid">
           {order.map((p, i) => (
-            <div className={"sb-card" + (i === 0 && anyPoints ? " lead" : "")} key={p}>
+            <div className={"sb-card" + (i === 0 ? " lead" : "")} key={p}>
               <span className="sb-pos">{ordinal(i + 1)}</span>
               <div className="sb-who">
                 <div className="sb-name" title={p}>{p}</div>
                 <div className="sb-split">
-                  {lines[p].rows.length
-                    ? `${lines[p].rows.length} scoring result${lines[p].rows.length === 1 ? "" : "s"}`
-                    : "no results yet"}
+                  <span>{regular[p]} reg</span>
+                  {" + "}
+                  <span className={lines[p].total > 0 ? "po-gain" : ""}>{lines[p].total} playoff</span>
                 </div>
               </div>
-              <span className="sb-total">{lines[p].total}</span>
+              <span className="sb-total">{combined(p)}</span>
             </div>
           ))}
         </div>
