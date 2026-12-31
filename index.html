@@ -207,6 +207,45 @@
   .sb-total { flex: none; font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .sb-gap { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
+  /* Playoffs */
+  .po-note { font-size: 12.5px; color: var(--muted); margin-bottom: 14px; line-height: 1.6; }
+  .po-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+  .po-conf { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .po-conf-head { background: var(--panel-2); padding: 9px 12px; font-size: 12px; font-weight: 800;
+                  letter-spacing: .04em; text-transform: uppercase; }
+  .po-row { display: grid; grid-template-columns: 22px 22px minmax(0,1fr) auto;
+            gap: 8px; align-items: center; padding: 7px 12px; border-top: 1px solid var(--line); font-size: 12.5px; }
+  /* The playoff line: everything below it is on the outside looking in. */
+  .po-row.cutline { border-top: 2px solid var(--accent); }
+  .po-row.missing { opacity: .45; }
+  .po-seed { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--muted); text-align: center; }
+  .po-row.field .po-seed { color: var(--text); }
+  .po-logo { width: 20px; height: 20px; object-fit: contain; }
+  .po-team { min-width: 0; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .po-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .po-rec { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .po-clinch { font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 4px; text-transform: uppercase;
+               letter-spacing: .04em; white-space: nowrap; }
+  .po-clinch.division { background: rgba(53,190,120,.18); color: #6ee7a8; }
+  .po-clinch.berth    { background: rgba(124,92,255,.2);  color: #b9a6ff; }
+  .po-clinch.out      { background: rgba(255,126,182,.14); color: var(--pink); }
+  .po-sec { margin-top: 18px; }
+  .po-sec-h { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em;
+              margin-bottom: 9px; }
+  .po-rounds { display: grid; gap: 12px; }
+  .po-round-head { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em;
+                   color: var(--muted); margin-bottom: 7px; }
+  .po-pts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .po-earn { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+             background: rgba(53,190,120,.16); color: #6ee7a8; }
+  .po-empty { font-size: 12.5px; color: var(--muted); padding: 10px 0; }
+  .po-cfg { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 4px; }
+  .po-cfg label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--muted); }
+  .po-cfg input { background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
+                  border-radius: 8px; padding: 7px 9px; font-size: 14px; font-weight: 700;
+                  font-variant-numeric: tabular-nums; width: 100%; }
+  .po-cfg input:focus { outline: none; border-color: var(--accent); }
+
   /* Weekly recap / preview */
   .ws { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
         padding: 13px 15px; margin-bottom: 14px; }
@@ -527,7 +566,7 @@ const DIVISIONS = [
 // Tabs that read but never write, so everyone in the league sees them.
 // "draft" is read-only for viewers (DraftWatch) and only reachable while a
 // draft is actually running.
-const VIEWER_TABS = ["dashboard", "schedule", "tutorial", "draft"];
+const VIEWER_TABS = ["dashboard", "schedule", "playoffs", "tutorial", "draft"];
 const ESPN_SEASON = 2026;          // current season — the default everywhere a league hasn't set one
 const SEASONS = [2024, 2025, 2026]; // selectable seasons for sync + draft
 const REPLAY_SEASONS = [2024, 2025];
@@ -589,10 +628,12 @@ function weekForDate(weeks, now = new Date()) {
   return next ? next.week : weeks[weeks.length - 1].week;
 }
 
-async function fetchWeekGames(season, week) {
-  const key = `${season}-${week}`;
+// seasontype 2 is the regular season, 3 the postseason — same payload shape, so
+// one reader serves both.
+async function fetchWeekGames(season, week, seasontype = 2) {
+  const key = `${season}-${seasontype}-${week}`;
   if (gamesCache.has(key)) return gamesCache.get(key);
-  const url = `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${week}&dates=${season}`;
+  const url = `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=${seasontype}&week=${week}&dates=${season}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`ESPN ${res.status}`);
   const data = await res.json();
@@ -610,7 +651,7 @@ async function fetchWeekGames(season, week) {
       completed: !!comp.status?.type?.completed,
       detail:    comp.status?.type?.shortDetail || "",
     };
-  }).filter(g => g.away && g.home)
+  }).filter(g => TEAM_ABBREV[g.away] && TEAM_ABBREV[g.home])
     .sort((a, b) => (a.date?.getTime() || 0) - (b.date?.getTime() || 0));
   gamesCache.set(key, games);
   return games;
@@ -1061,6 +1102,108 @@ async function fetchTeamData(season = ESPN_SEASON) {
   const result = {};
   all.forEach((t, i) => { result[t.name] = { w: t.w, l: t.l, pct: t.pct, diff: t.diff, rank: i + 1, id: t.id }; });
   return result;
+}
+
+// ---- Playoffs ----
+// ESPN numbers the postseason 1, 2, 3 and 5 under seasontype 3. Week 4 is the
+// Pro Bowl, which is not part of the bracket and is skipped.
+const PLAYOFF_ROUNDS = [
+  { key: "wildcard",   week: 1, name: "Wild Card" },
+  { key: "divisional", week: 2, name: "Divisional" },
+  { key: "conference", week: 3, name: "Conference" },
+  { key: "superbowl",  week: 5, name: "Super Bowl" },
+];
+// Seeds 1-7 per conference make the field; the 1 seed sits out the wild card.
+const PLAYOFF_SPOTS = 7;
+// A deeper run is worth more, both ways. Admin-editable per league.
+const DEFAULT_PLAYOFF_POINTS = { bye: 1, wildcard: 1, divisional: 2, conference: 3, superbowl: 4 };
+
+// ESPN's clinch letters, off the standings entry: z and y mean a division is
+// locked up, x a berth, e eliminated. Anything else is still live.
+function clinchState(letter) {
+  if (!letter) return "live";
+  if (/[zy*]/i.test(letter)) return "division";
+  if (/x/i.test(letter))     return "berth";
+  if (/e/i.test(letter))     return "out";
+  return "live";
+}
+
+// The playoff field as the standings feed sees it — seed, record and whether a
+// spot is locked up. ESPN works the seeding out itself (division winners first,
+// then wild cards, tiebreakers applied), so none of this is hand-entered.
+async function fetchPlayoffPicture(season) {
+  const url = `https://site.api.espn.com/apis/v2/sports/football/nfl/standings?season=${season}&seasontype=2`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`ESPN ${res.status}`);
+  const data = await res.json();
+  const conferences = [];
+  for (const conf of (data.children || [])) {
+    const teams = [];
+    for (const entry of (conf.standings?.entries || [])) {
+      const team = entry.team?.displayName;
+      if (!team) continue;
+      const val = {}, disp = {};
+      for (const stat of (entry.stats || [])) { val[stat.name] = stat.value; disp[stat.name] = stat.displayValue; }
+      teams.push({
+        team,
+        seed:   val.playoffSeed ?? 99,
+        w:      val.wins ?? 0,
+        l:      val.losses ?? 0,
+        clinch: clinchState(disp.clincher),
+      });
+    }
+    teams.sort((a, b) => a.seed - b.seed);
+    conferences.push({ name: conf.abbreviation || conf.shortName || conf.name || "", teams });
+  }
+  return conferences;
+}
+
+async function fetchPlayoffGames(season) {
+  return Promise.all(PLAYOFF_ROUNDS.map(async round => ({
+    ...round,
+    games: await fetchWeekGames(season, round.week, 3).catch(() => []),
+  })));
+}
+
+// What the postseason is worth to each player. A treasure scores when its team
+// wins a round; a trash pick scores when its team loses one — and because a
+// playoff loss is an elimination, a trash pick scores exactly once, for the
+// round it went out in. Either way the deeper the run, the more it pays.
+//
+// The 1 seed sits out the wild card round, so a treasure holding it banks the
+// bye instead of a wild card win — but only once that round is actually under
+// way, so a projected seed does not pay out in December.
+function playoffLines(rounds, picture, roster, players, points) {
+  const seedOf = {};
+  for (const conf of (picture || [])) for (const t of conf.teams) seedOf[t.team] = t.seed;
+  const wildcard = (rounds || []).find(r => r.key === "wildcard");
+  const underway = !!wildcard && wildcard.games.some(g => g.completed);
+
+  const lines = {};
+  for (const player of players) {
+    const pr = roster?.[player];
+    const rows = [];
+    for (const [sec, kind] of [["treasures", "treasure"], ["trash", "trash"]]) {
+      for (const [team] of (pr?.[sec]?.active || [])) {
+        if (kind === "treasure" && seedOf[team] === 1 && underway) {
+          rows.push({ team, kind, round: "bye", label: "First-round bye", pts: points.bye || 0 });
+        }
+        for (const round of (rounds || [])) {
+          const game = round.games.find(g => g.away === team || g.home === team);
+          if (!game || !game.completed || game.awayScore === game.homeScore) continue;
+          const won = team === game.away
+            ? game.awayScore > game.homeScore
+            : game.homeScore > game.awayScore;
+          // A treasure is paid for winning the round, a trash pick for losing it.
+          if ((kind === "treasure") === won) {
+            rows.push({ team, kind, round: round.key, label: round.name, pts: points[round.key] || 0, game });
+          }
+        }
+      }
+    }
+    lines[player] = { rows, total: rows.reduce((a, r) => a + r.pts, 0) };
+  }
+  return lines;
 }
 
 // Last season's finished standings, the baseline a young season's form guide
@@ -1862,6 +2005,7 @@ function App({ initState, leagueInfo, remoteUpdate }) {
       <div className="tabs">
         <button className={"tab" + (activeTab === "dashboard" ? " active" : "")} onClick={() => setTab("dashboard")}>Dashboard</button>
         <button className={"tab" + (activeTab === "schedule" ? " active" : "")} onClick={() => setTab("schedule")}>Schedule</button>
+        <button className={"tab" + (activeTab === "playoffs" ? " active" : "")} onClick={() => setTab("playoffs")}>Playoffs</button>
         <button className={"tab" + (activeTab === "tutorial" ? " active" : "")} onClick={() => setTab("tutorial")}>How it works</button>
         {canEdit && <button className={"tab" + (activeTab === "edit" ? " active" : "")} onClick={() => setTab("edit")}>Edit</button>}
         {canEdit && <button className={"tab" + (activeTab === "swap" ? " active" : "")} onClick={() => setTab("swap")}>Swap</button>}
@@ -1876,6 +2020,8 @@ function App({ initState, leagueInfo, remoteUpdate }) {
         ? <Dashboard st={activeSt} ranking={ranking} players={players} />
         : activeTab === "schedule"
         ? <Schedule st={activeSt} players={players} />
+        : activeTab === "playoffs"
+        ? <Playoffs st={st} players={players} canEdit={canEdit} setSt={setSt} />
         : activeTab === "tutorial"
         ? <Tutorial players={players} />
         : activeTab === "edit"
@@ -2729,6 +2875,177 @@ function WeekSummary({ week, games, roster, players, records, prev, inset, label
 
 // `recap` is off for the Swap tab's after-this-swap preview, where a week panel
 // would only distract from the totals it's showing.
+// ========== Playoffs ==========
+// A second, parallel season. The regular-season scoreboard is final once week
+// 18 is done — the sync only ever reads seasontype 2, so nothing here can move
+// it — and this tallies the postseason alongside it on the same idea: treasures
+// paid for winning, trash paid for losing, weighted by how deep the round is.
+function Playoffs({ st, players, canEdit, setSt }) {
+  const season = st.season || ESPN_SEASON;
+  const [picture, setPicture] = useState(null);
+  const [rounds, setRounds]   = useState(null);
+  const [err, setErr]         = useState(null);
+
+  const points = { ...DEFAULT_PLAYOFF_POINTS, ...((st.playoffs && st.playoffs.points) || {}) };
+  const own = useMemo(() => ownershipMap(st.roster, players), [st.roster, players]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [pic, rds] = await Promise.all([fetchPlayoffPicture(season), fetchPlayoffGames(season)]);
+        if (!cancelled) { setPicture(pic); setRounds(rds); }
+      } catch (e) {
+        if (!cancelled) setErr(e.message || String(e));
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [season]);
+
+  const lines = useMemo(
+    () => (picture && rounds ? playoffLines(rounds, picture, st.roster, players, points) : null),
+    [picture, rounds, st.roster, players, JSON.stringify(points)]);
+
+  function setPoints(key, value) {
+    const n = Math.max(0, Math.min(99, Number(value) || 0));
+    setSt(prev => ({ ...prev, playoffs: { ...(prev.playoffs || {}), points: { ...points, [key]: n } } }));
+  }
+
+  if (err) return <div className="espn-status err" style={{ padding: 20 }}>Couldn't load the {season} playoff picture: {err}</div>;
+  if (!picture || !rounds) return <div className="sub" style={{ padding: 20 }}>Loading the {season} playoff picture…</div>;
+
+  const order = [...players].sort((a, b) => lines[b].total - lines[a].total || a.localeCompare(b));
+  const anyPoints = players.some(p => lines[p].total > 0);
+  const played = rounds.filter(r => r.games.length > 0);
+
+  return (
+    <div>
+      <div className="po-note">
+        A second season on top of the first. Your regular-season total is final — nothing here changes it.
+        A 💎 treasure scores when its team <strong>wins</strong> a playoff round, a 🗑️ trash pick when its team
+        <strong> loses</strong> one, and the further the round the more it pays:{" "}
+        {PLAYOFF_ROUNDS.map((r, i) => (
+          <React.Fragment key={r.key}>{i > 0 && " · "}{r.name} {points[r.key]}</React.Fragment>
+        ))}{" · "}1-seed bye {points.bye}.
+      </div>
+
+      <div className="sb">
+        <div className="sb-head">
+          <h2>Playoff points</h2>
+          <span className="ws-sub">{anyPoints ? "running total" : "nothing banked yet — the bracket is still filling in"}</span>
+        </div>
+        <div className="sb-grid">
+          {order.map((p, i) => (
+            <div className={"sb-card" + (i === 0 && anyPoints ? " lead" : "")} key={p}>
+              <span className="sb-pos">{ordinal(i + 1)}</span>
+              <div className="sb-who">
+                <div className="sb-name" title={p}>{p}</div>
+                <div className="sb-split">
+                  {lines[p].rows.length
+                    ? `${lines[p].rows.length} scoring result${lines[p].rows.length === 1 ? "" : "s"}`
+                    : "no results yet"}
+                </div>
+              </div>
+              <span className="sb-total">{lines[p].total}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="po-sec">
+        <div className="po-sec-h">The field, as it stands</div>
+        <div className="po-grid">
+          {picture.map(conf => (
+            <div className="po-conf" key={conf.name}>
+              <div className="po-conf-head">{conf.name}</div>
+              {conf.teams.slice(0, 10).map(t => {
+                const inField = t.seed <= PLAYOFF_SPOTS;
+                const holders = own[t.team] || [];
+                return (
+                  <div key={t.team}
+                       className={"po-row" + (inField ? " field" : " missing")
+                                  + (t.seed === PLAYOFF_SPOTS + 1 ? " cutline" : "")}>
+                    <span className="po-seed">{t.seed <= 16 ? t.seed : "—"}</span>
+                    {teamLogo(t.team) ? <img className="po-logo" src={teamLogo(t.team)} alt="" /> : <span />}
+                    <span className="po-team">
+                      <span className="po-name" title={t.team}>{teamAbbr(t.team)}</span>
+                      <span className="po-rec">{t.w}-{t.l}</span>
+                      {holders.map(o => (
+                        <span className={"pick " + o.kind} key={o.player + o.kind}>
+                          {o.player} {o.kind === "treasure" ? "💎" : "🗑️"}
+                        </span>
+                      ))}
+                    </span>
+                    {t.clinch !== "live" && (
+                      <span className={"po-clinch " + t.clinch}>
+                        {t.clinch === "division" ? "div" : t.clinch === "berth" ? "in" : "out"}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {anyPoints && (
+        <div className="po-sec">
+          <div className="po-sec-h">Who banked what</div>
+          {order.filter(p => lines[p].rows.length).map(p => (
+            <div className="ws-item" key={p}>
+              <span className="ws-score-line">{p}</span>
+              <div className="po-pts">
+                {lines[p].rows.map((r, i) => (
+                  <span className="po-earn" key={i}>
+                    {teamAbbr(r.team)} {r.kind === "treasure" ? "💎" : "🗑️"} {r.label} +{r.pts}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="po-sec">
+        <div className="po-sec-h">Bracket</div>
+        {played.length === 0
+          ? <div className="po-empty">No playoff games yet — the bracket fills in once the regular season is done.</div>
+          : <div className="po-rounds">
+              {played.map(r => (
+                <div key={r.key}>
+                  <div className="po-round-head">{r.name} · {points[r.key]} {points[r.key] === 1 ? "pt" : "pts"}</div>
+                  <div className="gc-list" style={{ padding: 0 }}>
+                    {r.games.map(g => (
+                      <GameCard key={g.id} game={g} own={own} filter="all" records={null} />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>}
+      </div>
+
+      {canEdit && (
+        <div className="panel po-sec">
+          <h2>Round scoring — admin only</h2>
+          <div className="sub" style={{ marginBottom: 10 }}>
+            Changes save straight to the league, so everyone sees the same numbers.
+          </div>
+          <div className="po-cfg">
+            {[...PLAYOFF_ROUNDS.map(r => [r.key, r.name]), ["bye", "1-seed bye"]].map(([key, name]) => (
+              <label key={key}>
+                {name}
+                <input type="number" min="0" max="99" value={points[key]}
+                       onChange={e => setPoints(key, e.target.value)} />
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Dashboard({ st, ranking, players, recap: showRecap = true }) {
   const draftLive = st.draft && (st.draft.phase === "draft" || st.draft.phase === "review");
   const season = st.season || ESPN_SEASON;
