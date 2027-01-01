@@ -44,7 +44,10 @@ load from CDNs; there is no build step for the app itself.
 ## Gotcha — records semantics
 
 `st.records[team]` is a team's record **since its last swap**, not its season
-total. Each locked row banks the record from one earlier window. So a team's true
+total. Each locked row banks everything from the team's previous swap (or Week 1)
+up to that checkpoint, so a team first swapped after Week 12 banks Weeks 1-12
+even though the row's stored period is `"Weeks 7-12"`. `bankedRecord()` is that
+rule, in both `index.html` and `scripts/sync-scores.js`. So a team's true
 full-season record is `records[team]` + every locked row for it.
 
 This is the single easiest thing to get wrong here, and it caused a live data-loss

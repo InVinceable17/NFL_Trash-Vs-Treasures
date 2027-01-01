@@ -91,15 +91,33 @@ async function fetchWindowRecords(season) {
   return out;
 }
 
+// Mirrors bankedRecord in index.html; tools/swap-banking.test.mjs holds them equal.
+// What a locked row is worth: everything the team did since its previous swap.
+// A team first moved after Week 12 was held in its old category from Week 1, so
+// that row covers all twelve weeks. Only a team that also swapped after Week 6
+// starts again at Week 7. Returns null if the results aren't there to say.
+function bankedRecord(windows, team, period, swappedAtWk6) {
+  const spans = period === "Weeks 7-12" && !swappedAtWk6 ? ["Weeks 1-6", "Weeks 7-12"] : [period];
+  let w = 0, l = 0;
+  for (const span of spans) {
+    const rec = windows[span] && windows[span][team];
+    if (!rec) return null;
+    w += rec[0]; l += rec[1];
+  }
+  return [w, l];
+}
+
 // Regenerate banked (locked) values from real per-window results. Roster is in
 // Firestore format (locked rows are objects {team,w,l,period}).
 function recomputeLocked(roster, windows) {
   const out = JSON.parse(JSON.stringify(roster || {}));
   for (const pr of Object.values(out)) {
     if (!pr) continue;
+    const atWk6 = new Set([...(pr.treasures?.locked || []), ...(pr.trash?.locked || [])]
+      .filter(lk => lk.period === "Weeks 1-6").map(lk => lk.team));
     for (const sec of ["treasures", "trash"]) {
       pr[sec].locked = (pr[sec]?.locked || []).map(lk => {
-        const rec = windows[lk.period] && windows[lk.period][lk.team];
+        const rec = bankedRecord(windows, lk.team, lk.period, atWk6.has(lk.team));
         return rec ? { team: lk.team, w: rec[0], l: rec[1], period: lk.period } : lk;
       });
     }

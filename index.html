@@ -1574,6 +1574,21 @@ async function fetchWindowRecords(season) {
   return out;
 }
 
+// What a locked row is worth: everything the team did since its previous swap.
+// A team first moved after Week 12 was held in its old category from Week 1, so
+// that row covers all twelve weeks. Only a team that also swapped after Week 6
+// starts again at Week 7. Returns null if the results aren't there to say.
+function bankedRecord(windows, team, period, swappedAtWk6) {
+  const spans = period === "Weeks 7-12" && !swappedAtWk6 ? ["Weeks 1-6", "Weeks 7-12"] : [period];
+  let w = 0, l = 0;
+  for (const span of spans) {
+    const rec = windows[span] && windows[span][team];
+    if (!rec) return null;
+    w += rec[0]; l += rec[1];
+  }
+  return [w, l];
+}
+
 // Full ESPN sync: regenerate banked (locked) values from each team's real
 // window performance, and active records as cumulative minus those windows.
 // Returns { roster, records, windows } — or null if the season has no
@@ -1591,9 +1606,11 @@ async function computeEspnSync(season, roster, players, windowsCache) {
   for (const p of players) {
     const pr = newRoster[p];
     if (!pr) continue;
+    const atWk6 = new Set([...(pr.treasures.locked || []), ...(pr.trash.locked || [])]
+      .filter(([,,, period]) => period === "Weeks 1-6").map(([team]) => team));
     for (const sec of ["treasures", "trash"]) {
       pr[sec].locked = (pr[sec].locked || []).map(([team, w, l, period]) => {
-        const rec = windows[period] && windows[period][team];
+        const rec = bankedRecord(windows, team, period, atWk6.has(team));
         return rec ? [team, rec[0], rec[1], period] : [team, w, l, period];
       });
     }
@@ -2799,10 +2816,12 @@ function Section({ section, label, records }) {
             );
           })}
           {section.locked.map(([team, w, l, win], i) => {
+            // More games than weeks 7-12 can hold means the row runs from Week 1.
+            const span = win === "Weeks 7-12" && w + l > 6 ? "Weeks 1-12" : win;
             const lk = win === "Weeks 1-6" ? " lk-wk6" : win === "Weeks 7-12" ? " lk-wk12" : "";
             return (
             <React.Fragment key={"l"+i}>
-              <tr className={"lockrow" + lk}><td colSpan="4">🔒 {win} performance (locked)</td></tr>
+              <tr className={"lockrow" + lk}><td colSpan="4">🔒 {span} performance (locked)</td></tr>
               <tr className={"locked" + lk}>
                 <td className="tm" title={team}>
                   {TEAM_ABBREV[team] && <img className="team-logo-sm" src={teamLogo(team)} alt="" />}{team}
